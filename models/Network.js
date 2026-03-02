@@ -2,8 +2,7 @@ const mongoose = require('mongoose');
 
 const networkSchema = new mongoose.Schema({
   name: { type: String, required: true }, 
-  address: { type: String }, 
-  image: { type: String }
+  address: { type: String } 
 }, { 
   timestamps: true 
 });
