@@ -7,8 +7,8 @@ const { ROLES } = require('../models/User');
 
 const router = express.Router();
 
-// router.get('/', protect, authorize(ROLES.USER, ROLES.COMPANY, ROLES.ADMIN, ROLES.GUEST), getAllProducts);
-router.get('/', getAllProducts);
+router.get('/', protect, authorize(ROLES.USER, ROLES.COMPANY, ROLES.ADMIN, ROLES.GUEST), getAllProducts);
+// router.get('/', getAllProducts);
 
 router.post('/', protect, authorize(ROLES.ADMIN, ROLES.COMPANY), createProduct);
 router.put('/:id', protect, authorize(ROLES.ADMIN, ROLES.COMPANY), updateProduct);

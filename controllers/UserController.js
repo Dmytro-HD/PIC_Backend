@@ -51,7 +51,7 @@ const loginUser = asyncHandler(async (req, res) => {
 
 const guestLogin = asyncHandler(async (req, res) => {
     const guestId = 'guest_' + Date.now();
-
+    console.log(`Guest ${guestId} logged in`);
     const token = jwt.sign(
         { id: guestId, role: 'guest' }, 
         process.env.JWT_SECRET, 
