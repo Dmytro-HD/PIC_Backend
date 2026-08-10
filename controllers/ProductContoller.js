@@ -21,7 +21,7 @@ const updateProduct = asyncHandler(async (req, res) => {
     const updatedProduct = await Product.findByIdAndUpdate(
         req.params.id,
         req.body,
-        { new: true, runValidators: true } 
+        { returnDocument: 'after', runValidators: true } 
     ).populate('category', 'name_en translations');
 
     if (!updatedProduct) {

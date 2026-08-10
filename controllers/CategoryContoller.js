@@ -16,7 +16,7 @@ const updateCategory = asyncHandler(async (req, res) => {
     const updatedCategory = await Category.findByIdAndUpdate(
         req.params.id,
         req.body,
-        { new: true, runValidators: true } 
+        { returnDocument: 'after', runValidators: true } 
     );
 
     if (!updatedCategory) {

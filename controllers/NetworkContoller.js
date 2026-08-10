@@ -16,7 +16,7 @@ const updateNetwork = asyncHandler(async (req, res) => {
     const updatedNetwork = await Network.findByIdAndUpdate(
         req.params.id,
         req.body,
-        { new: true, runValidators: true } 
+        { returnDocument: 'after', runValidators: true } 
     );
 
     if (!updatedNetwork) {
