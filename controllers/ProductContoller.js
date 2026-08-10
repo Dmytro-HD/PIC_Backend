@@ -2,13 +2,18 @@ const asyncHandler = require('express-async-handler');
 const Product = require('../models/Product'); 
 
 const getAllProducts = asyncHandler(async (req, res) => {
-    const products = await Product.find().populate('category', 'name_en translations').sort({ createdAt: -1 });
+    const filter = {};
+    if (req.query.includeInactive !== 'true' && req.query.all !== 'true') {
+        filter.isActive = { $ne: false };
+    }
+    const products = await Product.find(filter).populate('category', 'name_en translations').sort({ createdAt: -1 });
     res.json(products);
 });
 
 const createProduct = asyncHandler(async (req, res) => {
     const newProduct = new Product(req.body);
     const savedProduct = await newProduct.save();
+    await savedProduct.populate('category', 'name_en translations');
     res.status(201).json(savedProduct);
 });
 
@@ -17,7 +22,7 @@ const updateProduct = asyncHandler(async (req, res) => {
         req.params.id,
         req.body,
         { new: true, runValidators: true } 
-    );
+    ).populate('category', 'name_en translations');
 
     if (!updatedProduct) {
         res.status(404);

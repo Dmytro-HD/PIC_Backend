@@ -33,7 +33,8 @@ const getProductsByNetwork = asyncHandler(async (req, res) => {
       
     const formattedData = networkProducts.map(np => {
         if (!np.productId) return null; 
-        
+        if (req.query.includeInactive !== 'true' && req.query.all !== 'true' && np.productId.isActive === false) return null;
+
         return {
             linkId: np._id, 
             ...np.productId._doc 
