@@ -55,10 +55,58 @@ const deleteNetworkProduct = asyncHandler(async (req, res) => {
     res.json({ message: 'Товар успішно відкріплено від точки' });
 });
 
+const copyNetworkProducts = asyncHandler(async (req, res) => {
+    const { sourceNetworkId, targetNetworkId, mode = 'append' } = req.body;
+
+    if (!sourceNetworkId || !targetNetworkId) {
+        res.status(400);
+        throw new Error('Виберіть джерело та цільову точку продажу');
+    }
+
+    if (String(sourceNetworkId) === String(targetNetworkId)) {
+        res.status(400);
+        throw new Error('Джерело та ціль не можуть бути однаковими');
+    }
+
+    const sourceLinks = await NetworkProduct.find({ networkId: sourceNetworkId });
+    if (sourceLinks.length === 0) {
+        return res.json({ count: 0, message: 'У джерелі немає прив\'язаних товарів' });
+    }
+
+    if (mode === 'replace') {
+        await NetworkProduct.deleteMany({ networkId: targetNetworkId });
+    }
+
+    const existingTargetLinks = await NetworkProduct.find({ networkId: targetNetworkId });
+    const existingProductIds = new Set(existingTargetLinks.map(l => String(l.productId)));
+
+    const newLinksToInsert = [];
+    for (const link of sourceLinks) {
+        const pIdStr = String(link.productId);
+        if (!existingProductIds.has(pIdStr)) {
+            newLinksToInsert.push({
+                networkId: targetNetworkId,
+                productId: link.productId
+            });
+            existingProductIds.add(pIdStr);
+        }
+    }
+
+    if (newLinksToInsert.length > 0) {
+        await NetworkProduct.insertMany(newLinksToInsert);
+    }
+
+    res.json({
+        count: newLinksToInsert.length,
+        message: `Успішно скопійовано ${newLinksToInsert.length} товарів`
+    });
+});
+
 module.exports = { 
     getAllNetworkProducts, 
     createNetworkProduct, 
     updateNetworkProduct, 
     deleteNetworkProduct,
-    getProductsByNetwork
+    getProductsByNetwork,
+    copyNetworkProducts
 };
