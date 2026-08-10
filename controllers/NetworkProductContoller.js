@@ -102,11 +102,46 @@ const copyNetworkProducts = asyncHandler(async (req, res) => {
     });
 });
 
+const getNetworksByProduct = asyncHandler(async (req, res) => {
+    const links = await NetworkProduct.find({ productId: req.params.productId });
+    const networkIds = links.map(l => l.networkId);
+    res.json(networkIds);
+});
+
+const updateProductNetworks = asyncHandler(async (req, res) => {
+    const { productId } = req.params;
+    const { networkIds = [] } = req.body;
+
+    const existingLinks = await NetworkProduct.find({ productId });
+    const existingNetworkIds = new Set(existingLinks.map(l => String(l.networkId)));
+    const targetNetworkIds = new Set(networkIds.map(id => String(id)));
+
+    const toDeleteIds = existingLinks
+        .filter(l => !targetNetworkIds.has(String(l.networkId)))
+        .map(l => l._id);
+
+    if (toDeleteIds.length > 0) {
+        await NetworkProduct.deleteMany({ _id: { $in: toDeleteIds } });
+    }
+
+    const toInsert = networkIds
+        .filter(id => !existingNetworkIds.has(String(id)))
+        .map(id => ({ productId, networkId: id }));
+
+    if (toInsert.length > 0) {
+        await NetworkProduct.insertMany(toInsert);
+    }
+
+    res.json({ message: 'Прив\'язку товару до точок продажу оновлено' });
+});
+
 module.exports = { 
     getAllNetworkProducts, 
     createNetworkProduct, 
     updateNetworkProduct, 
     deleteNetworkProduct,
     getProductsByNetwork,
-    copyNetworkProducts
+    copyNetworkProducts,
+    getNetworksByProduct,
+    updateProductNetworks
 };

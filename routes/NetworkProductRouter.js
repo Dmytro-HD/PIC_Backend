@@ -6,7 +6,9 @@ const {
     updateNetworkProduct, 
     deleteNetworkProduct,
     getProductsByNetwork,
-    copyNetworkProducts
+    copyNetworkProducts,
+    getNetworksByProduct,
+    updateProductNetworks
 } = require('../controllers/NetworkProductContoller');
 
 const { protect, authorize } = require('../middleware/authMiddleware');
@@ -16,6 +18,8 @@ const router = express.Router();
 
 router.get('/', getAllNetworkProducts);
 router.get('/:networkId/products', getProductsByNetwork);
+router.get('/product/:productId', getNetworksByProduct);
+router.put('/product/:productId', protect, authorize(ROLES.ADMIN, ROLES.COMPANY), updateProductNetworks);
 
 router.post('/copy', protect, authorize(ROLES.ADMIN, ROLES.COMPANY), copyNetworkProducts);
 router.post('/', protect, authorize(ROLES.ADMIN, ROLES.COMPANY), createNetworkProduct);
