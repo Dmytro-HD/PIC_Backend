@@ -30,10 +30,11 @@ const loginUser = asyncHandler(async (req, res) => {
         const salt = await bcrypt.genSalt(10);
         user.passwordHash = await bcrypt.hash(password, salt);
         await user.save();
-        console.log(`Пароль для користувача ${username} було успішно захешовано та оновлено!`);
+        req.log.info('auth.password_hash.migrated');
     }
 
     if (isPasswordCorrect) {
+        req.log.info({ role: user.role }, 'auth.login.succeeded');
         res.json({
             _id: user.id,
             name: user.name,
@@ -51,7 +52,7 @@ const loginUser = asyncHandler(async (req, res) => {
 
 const guestLogin = asyncHandler(async (req, res) => {
     const guestId = 'guest_' + Date.now();
-    console.log(`Guest ${guestId} logged in`);
+    req.log.info('auth.guest_login.succeeded');
     const token = jwt.sign(
         { id: guestId, role: 'guest' }, 
         process.env.JWT_SECRET, 
@@ -72,6 +73,16 @@ const guestLogin = asyncHandler(async (req, res) => {
 const getAllUsers = asyncHandler(async (req, res) => {
     const users = await User.find().sort({ createdAt: -1 }).select('-passwordHash');
     res.json(users);
+});
+
+const getCurrentUser = asyncHandler(async (req, res) => {
+    res.json({
+        _id: req.user._id,
+        name: req.user.name,
+        role: req.user.role,
+        company: req.user.company || null,
+        networks: req.user.networks || [],
+    });
 });
 
 const createUser = asyncHandler(async (req, res) => {
@@ -135,5 +146,6 @@ module.exports = {
     updateUser, 
     deleteUser,
     loginUser,
-    guestLogin
+    guestLogin,
+    getCurrentUser
 };

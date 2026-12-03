@@ -8,6 +8,8 @@ node_modules/
 npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
+logs/
+*.log
 
 # Системні файли (якщо ви на Mac)
 .DS_Store

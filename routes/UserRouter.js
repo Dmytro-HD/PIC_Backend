@@ -6,7 +6,8 @@ const {
     updateUser, 
     deleteUser,
     loginUser,
-    guestLogin
+    guestLogin,
+    getCurrentUser
 } = require('../controllers/UserController');
 
 const { protect, authorize } = require('../middleware/authMiddleware');
@@ -17,6 +18,7 @@ const router = express.Router();
 router.get('/', getAllUsers);
 router.post('/login', loginUser);
 router.get('/guest', guestLogin);
+router.get('/me', protect, getCurrentUser);
 
 router.post('/', protect, authorize(ROLES.ADMIN), createUser);
 router.put('/:id', protect, authorize(ROLES.ADMIN, ROLES.COMPANY), updateUser);
