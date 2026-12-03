@@ -1,8 +1,9 @@
 const asyncHandler = require('express-async-handler');
 const NetworkProduct = require('../models/NetworkProduct'); 
+const { networkScope, canViewNetwork } = require('../utils/networkAccess');
 
 const getAllNetworkProducts = asyncHandler(async (req, res) => {
-    const networkProducts = await NetworkProduct.find().sort({ createdAt: -1 });
+    const networkProducts = await NetworkProduct.find(networkScope(req.user, 'networkId')).sort({ createdAt: -1 });
     res.json(networkProducts);
 });
 
@@ -28,7 +29,12 @@ const updateNetworkProduct = asyncHandler(async (req, res) => {
 });
 
 const getProductsByNetwork = asyncHandler(async (req, res) => {
-    const networkProducts = await NetworkProduct.find({ networkId: req.params.networkId })
+    const networkId = req.params.networkId || req.params.id;
+    if (!canViewNetwork(req.user, networkId)) {
+        res.status(403);
+        throw new Error('Немає доступу до цього магазину');
+    }
+    const networkProducts = await NetworkProduct.find({ networkId })
         .populate('productId'); 
       
     const formattedData = networkProducts.map(np => {
@@ -103,7 +109,7 @@ const copyNetworkProducts = asyncHandler(async (req, res) => {
 });
 
 const getNetworksByProduct = asyncHandler(async (req, res) => {
-    const links = await NetworkProduct.find({ productId: req.params.productId });
+    const links = await NetworkProduct.find({ productId: req.params.productId, ...networkScope(req.user, 'networkId') });
     const networkIds = links.map(l => l.networkId);
     res.json(networkIds);
 });
@@ -112,7 +118,15 @@ const updateProductNetworks = asyncHandler(async (req, res) => {
     const { productId } = req.params;
     const { networkIds = [] } = req.body;
 
-    const existingLinks = await NetworkProduct.find({ productId });
+    if (!Array.isArray(networkIds) || networkIds.some(id => typeof id !== 'string')) {
+        res.status(400);
+        throw new Error('Некоректний список магазинів');
+    }
+    if (networkIds.some(id => !canViewNetwork(req.user, id))) {
+        res.status(403);
+        throw new Error('Немає доступу до одного з магазинів');
+    }
+    const existingLinks = await NetworkProduct.find({ productId, ...networkScope(req.user, 'networkId') });
     const existingNetworkIds = new Set(existingLinks.map(l => String(l.networkId)));
     const targetNetworkIds = new Set(networkIds.map(id => String(id)));
 

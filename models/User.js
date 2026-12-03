@@ -42,6 +42,13 @@ const userSchema = new Schema({
     trim: true
   },
 
+  canViewAllNetworks: { type: Boolean, default: false },
+  visitSchedule: [{
+    _id: false,
+    networkId: { type: Schema.Types.ObjectId, ref: 'Network', required: true },
+    weekdays: [{ type: Number, enum: [1, 2, 3, 4, 5, 6, 7] }],
+  }],
+
   networks: [{
     type: mongoose.Schema.Types.ObjectId,
     ref: 'Network'

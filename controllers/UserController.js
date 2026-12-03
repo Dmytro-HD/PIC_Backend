@@ -2,6 +2,7 @@ const asyncHandler = require('express-async-handler');
 const jwt = require('jsonwebtoken');
 const bcrypt = require('bcryptjs'); 
 const { User, ROLES } = require('../models/User'); 
+const { canViewNetwork } = require('../utils/networkAccess');
 
 const generateToken = (id) => {
     return jwt.sign({ id }, process.env.JWT_SECRET, {
@@ -42,6 +43,8 @@ const loginUser = asyncHandler(async (req, res) => {
             role: user.role,
             company: user.company,
             networks: user.networks,
+            canViewAllNetworks: user.canViewAllNetworks === true,
+            visitSchedule: user.visitSchedule || [],
             token: generateToken(user._id)
         });
     } else {
@@ -66,6 +69,8 @@ const guestLogin = asyncHandler(async (req, res) => {
         role: 'guest',
         company: null,
         networks: [],
+        canViewAllNetworks: false,
+        visitSchedule: [],
         token: token
     });
 });
@@ -82,11 +87,17 @@ const getCurrentUser = asyncHandler(async (req, res) => {
         role: req.user.role,
         company: req.user.company || null,
         networks: req.user.networks || [],
+        canViewAllNetworks: req.user.canViewAllNetworks === true,
+        visitSchedule: req.user.visitSchedule || [],
     });
 });
 
 const createUser = asyncHandler(async (req, res) => {
     const { password, ...otherData } = req.body;
+    if (Object.hasOwn(otherData, 'canViewAllNetworks') && typeof otherData.canViewAllNetworks !== 'boolean') {
+        res.status(400);
+        throw new Error('Дозвіл на всі магазини має бути логічним значенням');
+    }
 
     const rawPassword = password || '12345678';
 
@@ -107,17 +118,53 @@ const createUser = asyncHandler(async (req, res) => {
 });
 
 const updateUser = asyncHandler(async (req, res) => {
-    let updateData = { ...req.body };
-
-    if (updateData.password) {
-        const salt = await bcrypt.genSalt(10);
-        updateData.passwordHash = await bcrypt.hash(updateData.password, salt);
-        delete updateData.password; 
+    const allowedFields = ['name', 'username', 'role', 'company', 'networks', 'canViewAllNetworks', 'visitSchedule'];
+    const updateData = Object.fromEntries(allowedFields.filter(key => Object.hasOwn(req.body, key)).map(key => [key, req.body[key]]));
+    const filter = { _id: req.params.id };
+    if (Object.hasOwn(updateData, 'canViewAllNetworks')) {
+        if (req.user.role !== ROLES.ADMIN) {
+            res.status(403);
+            throw new Error('Лише адміністратор може змінювати доступ до всіх магазинів');
+        }
+        if (typeof updateData.canViewAllNetworks !== 'boolean') {
+            res.status(400);
+            throw new Error('Дозвіл на всі магазини має бути логічним значенням');
+        }
+    }
+    if (req.user.role !== ROLES.ADMIN) {
+        const target = await User.findById(req.params.id).select('role company networks');
+        if (!target || target.role !== ROLES.USER || !req.user.company ||
+            target.company?.trim().toLowerCase() !== req.user.company.trim().toLowerCase() ||
+            (updateData.role !== undefined && updateData.role !== ROLES.USER) ||
+            (updateData.company !== undefined && updateData.company !== target.company)) {
+            res.status(403);
+            throw new Error('Немає доступу до зміни цього користувача');
+        }
+        filter.role = ROLES.USER;
+        filter.company = target.company;
+        if (updateData.networks !== undefined) {
+            if (!Array.isArray(updateData.networks)) {
+                res.status(400);
+                throw new Error('Некоректний список магазинів');
+            }
+            const before = new Set((target.networks || []).map(String));
+            const after = new Set(updateData.networks.map(String));
+            const changes = [...before].filter(id => !after.has(id)).concat([...after].filter(id => !before.has(id)));
+            if (changes.some(id => !canViewNetwork(req.user, id))) {
+                res.status(403);
+                throw new Error('Немає доступу до зміни цих магазинів');
+            }
+        }
     }
 
-    const updatedUser = await User.findByIdAndUpdate(
-        req.params.id,
-        updateData,
+    if (req.body.password) {
+        const salt = await bcrypt.genSalt(10);
+        updateData.passwordHash = await bcrypt.hash(req.body.password, salt);
+    }
+
+    const updatedUser = await User.findOneAndUpdate(
+        filter,
+        { $set: updateData },
         { returnDocument: 'after', runValidators: true } 
     ).select('-passwordHash');
 

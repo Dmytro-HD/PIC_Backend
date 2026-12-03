@@ -13,8 +13,8 @@ const { ROLES } = require('../models/User');
 
 const router = express.Router();
 
-router.get('/', getAllNetworks);
-router.get('/:id/products', getProductsByNetwork);
+router.get('/', protect, getAllNetworks);
+router.get('/:id/products', protect, getProductsByNetwork);
 
 router.post('/', protect, authorize(ROLES.ADMIN, ROLES.COMPANY), createNetwork);
 router.put('/:id', protect, authorize(ROLES.ADMIN, ROLES.COMPANY), updateNetwork);

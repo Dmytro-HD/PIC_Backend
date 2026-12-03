@@ -1,8 +1,9 @@
 const asyncHandler = require('express-async-handler');
 const Network = require('../models/Network'); 
+const { networkScope } = require('../utils/networkAccess');
 
 const getAllNetworks = asyncHandler(async (req, res) => {
-    const networks = await Network.find().sort({ createdAt: -1 });
+    const networks = await Network.find(networkScope(req.user)).sort({ createdAt: -1 });
     res.json(networks);
 });
 

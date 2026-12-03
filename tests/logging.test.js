@@ -123,5 +123,5 @@ test('current profile returns fresh company and store assignments without creden
   const token = jwt.sign({ id: 'user-id' }, process.env.JWT_SECRET);
   const response = await fetch(`${url}/api/users/me`, { headers: { Authorization: `Bearer ${token}` } });
   assert.equal(response.status, 200);
-  assert.deepEqual(await response.json(), { _id: 'user-id', name: 'User', role: 'user', company: 'Updated brand', networks: ['store-id'] });
+  assert.deepEqual(await response.json(), { _id: 'user-id', name: 'User', role: 'user', company: 'Updated brand', networks: ['store-id'], canViewAllNetworks: false, visitSchedule: [] });
 });

@@ -16,9 +16,9 @@ const { ROLES } = require('../models/User');
 
 const router = express.Router();
 
-router.get('/', getAllNetworkProducts);
-router.get('/:networkId/products', getProductsByNetwork);
-router.get('/product/:productId', getNetworksByProduct);
+router.get('/', protect, getAllNetworkProducts);
+router.get('/:networkId/products', protect, getProductsByNetwork);
+router.get('/product/:productId', protect, getNetworksByProduct);
 router.put('/product/:productId', protect, authorize(ROLES.ADMIN, ROLES.COMPANY), updateProductNetworks);
 
 router.post('/copy', protect, authorize(ROLES.ADMIN, ROLES.COMPANY), copyNetworkProducts);
