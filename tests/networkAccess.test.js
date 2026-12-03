@@ -28,7 +28,8 @@ test('store and assortment reads enforce assigned stores; admins and explicit gr
     const { state, request, url } = await fixture(t);
     const storeScopes = [];
     const linkScopes = [];
-    t.mock.method(Network, 'find', filter => { storeScopes.push(filter); return { sort: async () => [] }; });
+    t.mock.method(Network, 'find', filter => { storeScopes.push(filter); return { sort: async () => [], select: async () => (filter._id?.$in || ['mine', 'other']).map(_id => ({ _id })) }; });
+    t.mock.method(Network, 'findById', async _id => ({ _id }));
     t.mock.method(NetworkProduct, 'find', filter => {
         linkScopes.push(filter);
         return Object.assign(Promise.resolve([]), { sort: async () => [], populate: async () => [] });
@@ -47,7 +48,7 @@ test('store and assortment reads enforce assigned stores; admins and explicit gr
         await request('/api/networks');
         await request('/api/network-products');
         assert.deepEqual(storeScopes.at(-1), {});
-        assert.deepEqual(linkScopes.at(-1), {});
+        assert.deepEqual(linkScopes.at(-1), { networkId: { $in: ['mine', 'other'] } });
     }
     state.actor = { _id: 'actor', role: 'user', networks: [] };
     await request('/api/networks');
@@ -96,6 +97,8 @@ test('editing product stores preserves links outside the manager scope and a rea
     state.actor = { _id: 'actor', role: 'company', company: 'Brand', networks: ['mine'] };
     const queries = [];
     const deleted = [];
+    t.mock.method(Network, 'find', () => ({ select: async () => [{ _id: 'mine' }] }));
+    t.mock.method(Network, 'findById', async _id => ({ _id }));
     t.mock.method(NetworkProduct, 'find', async filter => {
         queries.push(filter);
         return [{ _id: 'own-link', networkId: 'mine', productId: 'product-id' }];
@@ -103,7 +106,7 @@ test('editing product stores preserves links outside the manager scope and a rea
     t.mock.method(NetworkProduct, 'deleteMany', async filter => { deleted.push(filter); });
     assert.equal((await request('/api/network-products/product/product-id', { networkIds: [] })).status, 200);
     assert.deepEqual(queries[0], { productId: 'product-id', networkId: { $in: ['mine'] } });
-    assert.deepEqual(deleted[0], { _id: { $in: ['own-link'] } });
+    assert.deepEqual(deleted[0], { networkId: 'mine', productId: 'product-id' });
     assert.equal((await request('/api/network-products/product/product-id', { networkIds: ['other'] })).status, 403);
     state.actor = { _id: 'actor', role: 'user', canViewAllNetworks: true, networks: [] };
     assert.equal((await request('/api/network-products/product/product-id', { networkIds: [] })).status, 403);

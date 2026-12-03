@@ -8,7 +8,7 @@ const getAllNetworks = asyncHandler(async (req, res) => {
 });
 
 const createNetwork = asyncHandler(async (req, res) => {
-    const newNetwork = new Network(req.body);
+    const newNetwork = new Network({ name: req.body.name, address: req.body.address });
     const savedNetwork = await newNetwork.save();
     res.status(201).json(savedNetwork);
 });
@@ -16,7 +16,7 @@ const createNetwork = asyncHandler(async (req, res) => {
 const updateNetwork = asyncHandler(async (req, res) => {
     const updatedNetwork = await Network.findByIdAndUpdate(
         req.params.id,
-        req.body,
+        { $set: { name: req.body.name, address: req.body.address } },
         { returnDocument: 'after', runValidators: true } 
     );
 
