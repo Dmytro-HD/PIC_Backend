@@ -21,6 +21,7 @@ const createApp = ({ logger } = {}) => {
   app.use('/api/networks', require('./routes/NetworkRouter'));
   app.use('/api/network-products', require('./routes/NetworkProductRouter'));
   app.use('/api/users', require('./routes/UserRouter'));
+  app.use('/api/app-releases', require('./routes/AppReleaseRouter'));
   app.use(notFound);
   app.use(errorHandler);
   return app;

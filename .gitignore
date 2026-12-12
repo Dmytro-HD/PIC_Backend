@@ -3,6 +3,8 @@ node_modules/
 
 # Секретні дані (паролі, ключі API, налаштування бази даних)
 .env
+google-drive-service-account.json
+*service-account*.json
 
 # Логи та тимчасові файли
 npm-debug.log*
