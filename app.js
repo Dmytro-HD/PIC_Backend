@@ -16,6 +16,9 @@ const createApp = ({ logger } = {}) => {
     next();
   });
 
+  // Render probes the root with GET/HEAD; Express also handles HEAD for this GET route.
+  app.get('/', (req, res) => res.json({ status: 'ok', service: 'pic-backend' }));
+
   app.use('/api/products', require('./routes/ProductRouter'));
   app.use('/api/categories', require('./routes/CategoryRouter'));
   app.use('/api/networks', require('./routes/NetworkRouter'));

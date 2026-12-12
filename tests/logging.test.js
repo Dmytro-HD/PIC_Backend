@@ -21,6 +21,18 @@ async function serve(t, app) {
   return `http://127.0.0.1:${server.address().port}`;
 }
 
+test('Render root probes return 200 and produce info records instead of 404 warnings', async t => {
+  const { logger, records } = capture();
+  const url = await serve(t, createApp({ logger }));
+  const head = await fetch(url, { method: 'HEAD' });
+  assert.equal(head.status, 200);
+  assert.equal(await head.text(), '');
+  const get = await fetch(url);
+  assert.equal(get.status, 200);
+  assert.deepEqual(await get.json(), { status: 'ok', service: 'pic-backend' });
+  assert.deepEqual(records.map(record => record.level), ['info', 'info']);
+});
+
 test('real app: UUID correlation, CORS, 401, 404 and malformed JSON; no secrets in logs', async t => {
   const { logger, records } = capture();
   const url = await serve(t, createApp({ logger }));
